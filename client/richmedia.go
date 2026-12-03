@@ -1,6 +1,7 @@
 package client
 
 import (
+	"context"
 	"encoding/hex"
 	"errors"
 
@@ -77,41 +78,8 @@ func (c *QQClient) UploadPrivateImage(targetUID string, image *message.ImageElem
 	if err != nil {
 		return nil, err
 	}
-	ukey := uploadResp.Upload.UKey.Unwrap()
-	c.debugln("private image upload ukey:", ukey)
-	if ukey != "" {
-		index := uploadResp.Upload.MsgInfo.MsgInfoBody[0].Index
-		sha1hash, err := hex.DecodeString(index.Info.FileSha1)
-		if err != nil {
-			return nil, err
-		}
-		extend := &highway.NTV2RichMediaHighwayExt{
-			FileUuid: index.FileUuid,
-			UKey:     ukey,
-			Network: &highway.NTHighwayNetwork{
-				IPv4S: oidbIPv4ToNTHighwayIPv4(uploadResp.Upload.IPv4S),
-			},
-			MsgInfoBody: uploadResp.Upload.MsgInfo.MsgInfoBody,
-			BlockSize:   uint32(highway2.BlockSize),
-			Hash: &highway.NTHighwayHash{
-				FileSha1: [][]byte{sha1hash},
-			},
-		}
-		extStream, err := proto.Marshal(extend)
-		if err != nil {
-			return nil, err
-		}
-		md5hash, err := hex.DecodeString(index.Info.FileHash)
-		if err != nil {
-			return nil, err
-		}
-		err = c.highwayUpload(1003,
-			image.Stream, uint64(image.Size),
-			md5hash, extStream,
-		)
-		if err != nil {
-			return nil, err
-		}
+	if err = c.UploadRichMediaQUIC(context.Background(), image.Stream, uint64(image.Size), uploadResp.Upload, 0); err != nil {
+		return nil, err
 	}
 	image.MsgInfo = uploadResp.Upload.MsgInfo
 	image.FileUUID = uploadResp.Upload.MsgInfo.MsgInfoBody[0].Index.FileUuid
@@ -142,41 +110,8 @@ func (c *QQClient) UploadGroupImage(groupUin uint32, image *message.ImageElement
 	if err != nil {
 		return nil, err
 	}
-	ukey := uploadResp.Upload.UKey.Unwrap()
-	c.debugln("group image upload ukey:", ukey)
-	if ukey != "" {
-		index := uploadResp.Upload.MsgInfo.MsgInfoBody[0].Index
-		sha1hash, err := hex.DecodeString(index.Info.FileSha1)
-		if err != nil {
-			return nil, err
-		}
-		extend := &highway.NTV2RichMediaHighwayExt{
-			FileUuid: index.FileUuid,
-			UKey:     ukey,
-			Network: &highway.NTHighwayNetwork{
-				IPv4S: oidbIPv4ToNTHighwayIPv4(uploadResp.Upload.IPv4S),
-			},
-			MsgInfoBody: uploadResp.Upload.MsgInfo.MsgInfoBody,
-			BlockSize:   uint32(highway2.BlockSize),
-			Hash: &highway.NTHighwayHash{
-				FileSha1: [][]byte{sha1hash},
-			},
-		}
-		extStream, err := proto.Marshal(extend)
-		if err != nil {
-			return nil, err
-		}
-		md5hash, err := hex.DecodeString(index.Info.FileHash)
-		if err != nil {
-			return nil, err
-		}
-		err = c.highwayUpload(1004,
-			image.Stream, uint64(image.Size),
-			md5hash, extStream,
-		)
-		if err != nil {
-			return nil, err
-		}
+	if err = c.UploadRichMediaQUIC(context.Background(), image.Stream, uint64(image.Size), uploadResp.Upload, 0); err != nil {
+		return nil, err
 	}
 	image.MsgInfo = uploadResp.Upload.MsgInfo
 	image.FileUUID = uploadResp.Upload.MsgInfo.MsgInfoBody[0].Index.FileUuid

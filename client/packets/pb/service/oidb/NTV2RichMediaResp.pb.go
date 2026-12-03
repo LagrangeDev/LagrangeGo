@@ -72,6 +72,16 @@ type UploadResp struct {
 	Ext           []*RichMediaStorageTransInfo `protobuf:"bytes,7,rep"`
 	CompatQMsg    []byte                       `protobuf:"bytes,8,opt"`
 	SubFileInfos  []*SubFileInfo               `protobuf:"bytes,10,rep"`
+	Domain        string                       `protobuf:"bytes,11,opt"`
+	UploadControl *UploadControl               `protobuf:"bytes,16,opt"`
+}
+
+type UploadControl struct {
+	SliceSize        uint64 `protobuf:"varint,1,opt"`
+	DispatchStrategy uint32 `protobuf:"varint,2,opt"`
+	ConcurrencyCount uint32 `protobuf:"varint,3,opt"`
+	SpeedLimit       uint64 `protobuf:"varint,4,opt"`
+	_                [0]func()
 }
 
 type RichMediaStorageTransInfo struct {

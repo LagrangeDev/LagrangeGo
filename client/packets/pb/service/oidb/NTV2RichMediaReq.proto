@@ -59,6 +59,7 @@ message IndexNode {
   uint32 UploadTime = 4; // 0
   uint32 Ttl = 5; // 0
   uint32 SubType = 6; // 0
+  uint32 AppId = 7; // Native uploader's business appid; echoed as quic_transfer.ReqBody.2.
 }
 
 message FileInfo {

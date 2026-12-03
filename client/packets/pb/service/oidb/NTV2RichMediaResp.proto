@@ -66,6 +66,15 @@ message UploadResp {
   repeated RichMediaStorageTransInfo Ext = 7;
   bytes CompatQMsg = 8;
   repeated SubFileInfo SubFileInfos = 10;
+  string Domain = 11;
+  UploadControl UploadControl = 16;
+}
+
+message UploadControl {
+  uint64 SliceSize = 1;
+  uint32 DispatchStrategy = 2;
+  uint32 ConcurrencyCount = 3;
+  uint64 SpeedLimit = 4;
 }
 
 message RichMediaStorageTransInfo {

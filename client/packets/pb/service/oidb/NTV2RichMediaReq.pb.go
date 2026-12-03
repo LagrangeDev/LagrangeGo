@@ -67,6 +67,7 @@ type IndexNode struct {
 	UploadTime uint32    `protobuf:"varint,4,opt"` // 0
 	Ttl        uint32    `protobuf:"varint,5,opt"` // 0
 	SubType    uint32    `protobuf:"varint,6,opt"` // 0
+	AppId      uint32    `protobuf:"varint,7,opt"` // Native uploader's business appid; echoed as quic_transfer.ReqBody.2.
 	_          [0]func()
 }
 

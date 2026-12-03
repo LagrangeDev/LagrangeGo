@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+option go_package = "github.com/LagrangeDev/LagrangeGo/client/packets/pb/service/quic";
+
+// Compatible wire view recovered from wrapper.node 7.0.3-54395 ARM64.
+// Business names follow native use sites; original syntax is unconfirmed.
+message ReqBody {
+  optional uint32 Field1 = 1; // Explicit zero in native slice constructors; meaning unresolved.
+  optional uint32 AppId = 2; // BusinessInfo+48, named "appid" by the native uploader.
+  optional uint64 UploadId = 3;
+  SliceUploadReq SliceUpload = 107;
+}
+
+message SliceUploadReq {
+  optional string FileUuid = 1;
+  optional string UKey = 2;
+  optional uint64 RangeStart = 3;
+  optional uint64 RangeEnd = 4;
+  optional bytes RangeSha1 = 5;
+  CumulateSha1 CumulateSha1 = 6;
+  optional bytes FileRangeData = 7;
+  optional uint32 StorageExtType = 100;
+  optional bytes StorageExtValue = 101;
+}
+
+message CumulateSha1 {
+  repeated bytes Sha1 = 1;
+}
+
+message RspBody {
+  uint32 Field1 = 1; // Decoded to response+0; no semantic consumer identified.
+  uint32 AppId = 2;
+  optional uint64 UploadId = 3;
+  optional int32 ErrorCode = 4;
+  string ErrorMessage = 5;
+  bool Retryable = 6;
+  uint32 RetryType = 7;
+  uint64 RetryGapMs = 8; // Native retry_gap_ms; delay passed to the task scheduler.
+  SliceUploadRsp SliceUpload = 107;
+}
+
+message SliceUploadRsp {
+  string Field1 = 1; // Native response+0; decoded/copied, business meaning unresolved.
+  string Field2 = 2; // Native response+24; decoded/copied, not the renewed UKey.
+  uint64 Field3 = 3; // Native response+48; no semantic consumer identified.
+  uint64 Field4 = 4; // Native response+56; no semantic consumer identified.
+  bytes SliceBitmap = 5; // Native response+64. MSB-first; one bit per 128 KiB block.
+  float Progress = 6; // Native response+88, printed as "progress"; scale unconfirmed.
+  string NewUKey = 7;
+  bool UKeyChanged = 8;
+  uint32 StorageExtType = 100; // Returned to the upload completion result.
+  bytes StorageExtValue = 101; // Opaque storage response extension, forwarded unchanged.
+}
