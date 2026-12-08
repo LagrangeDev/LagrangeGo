@@ -73,6 +73,8 @@ func ComputeMd5AndSha1AndLength(r io.ReadSeeker) ([]byte, []byte, uint64) {
 	return md5r.Sum(nil), sha1r.Sum(nil), uint64(length)
 }
 
+// ComputeBlockSha1 returns little-endian SHA1 states at block boundaries before
+// EOF, followed by the final file digest. It resets r to the start afterwards.
 func ComputeBlockSha1(r io.ReadSeeker, blockSize int) [][]byte {
 	_, _ = r.Seek(0, io.SeekStart)
 	defer func(r io.ReadSeeker, offset int64, whence int) {
@@ -81,14 +83,21 @@ func ComputeBlockSha1(r io.ReadSeeker, blockSize int) [][]byte {
 	result := make([][]byte, 0, 5)
 	sha1r := sha1.New()
 	buffer := make([]byte, blockSize)
+	hasBlock := false
 	for {
 		n, _ := io.ReadFull(r, buffer)
-		if n != blockSize {
-			sha1r.Write(buffer[:n])
+		if n == 0 {
 			break
 		}
-		sha1r.Write(buffer)
-		result = append(result, GetSha1Status(sha1r))
+		// Save the previous block's state only when more file data follows.
+		if hasBlock {
+			result = append(result, GetSha1Status(sha1r))
+		}
+		sha1r.Write(buffer[:n])
+		if n != blockSize {
+			break
+		}
+		hasBlock = true
 	}
 	result = append(result, sha1r.Sum(nil))
 	return result

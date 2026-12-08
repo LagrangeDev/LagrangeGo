@@ -2,7 +2,6 @@ package client
 
 import (
 	"context"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -14,7 +13,11 @@ import (
 	"github.com/LagrangeDev/LagrangeGo/client/packets/pb/service/oidb"
 	"github.com/LagrangeDev/LagrangeGo/internal/proto"
 	"github.com/LagrangeDev/LagrangeGo/utils/binary"
+	"github.com/LagrangeDev/LagrangeGo/utils/crypto"
 )
+
+// Native cumulative SHA1 states use 1 MiB pieces, independently of upload slices.
+const quicHashPieceSize = 1 << 20
 
 // UploadRichMediaQUIC uploads the original file (subtype 0) or a negotiated
 // subfile using IETF QUIC v1 only. The caller owns stream and must close it.
@@ -99,13 +102,6 @@ func prepareQUICUpload(stream io.ReadSeeker, fileSize uint64, upload *oidb.Uploa
 			break
 		}
 	}
-	if index.Info != nil && index.Info.FileSha1 != "" {
-		hash, err := hex.DecodeString(index.Info.FileSha1)
-		if err != nil || len(hash) != 20 {
-			return cfg, file, errors.New("quic upload: invalid negotiated file SHA1")
-		}
-		file.CumulateSHA1 = [][]byte{hash}
-	}
 	cfg.Domain = upload.Domain
 	var addr netip.Addr
 	switch {
@@ -129,6 +125,7 @@ func prepareQUICUpload(stream io.ReadSeeker, fileSize uint64, upload *oidb.Uploa
 		cfg.SliceSize = control.SliceSize
 		cfg.Concurrency = int(control.ConcurrencyCount)
 	}
+	file.CumulateSHA1 = crypto.ComputeBlockSha1(stream, quicHashPieceSize)
 	return cfg, file, nil
 }
 
